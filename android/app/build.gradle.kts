@@ -13,7 +13,7 @@ android {
     defaultConfig {
         applicationId = "com.example.seacart"
         minSdk = 26
-        targetSdk = 37
+        targetSdk = 35
         val server = providers.gradleProperty("SEACART_API_URL")
             .getOrElse("http://10.0.2.2:3000/api/").trimEnd('/') + "/"
         buildConfigField("String", "API_URL", "\"$server\"")
@@ -33,6 +33,9 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
     }
     buildFeatures {
         compose = true
@@ -59,6 +62,10 @@ dependencies {
     implementation(libs.okhttp.logging)
     implementation(libs.coil)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
