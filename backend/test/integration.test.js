@@ -278,3 +278,63 @@ test('Penangguhan menahan penjualan baru tanpa menghentikan pengiriman aktif',as
   await post(ayu,id,'finish');
   assert.ok((await call(operator,'GET','audit')).raw.length);
 });
+
+test('Dua toko, pendaftaran, persetujuan dan keranjang yang tetap terpisah',async () => {
+  const profile = {email:'laut@seacart.test',name:'Rina',password:'SeaCart!2026',role:'Penjual',
+    store_name:'Mina Timur',latitude:-7.81,longitude:110.32};
+  await call(null,'POST','auth/register',profile,201);
+  await call(null,'POST','auth/register',profile,409);
+  const store = (await call(operator,'GET','stores?q=Mina%20Timur'))[0];
+  const auth = await login('laut');
+  const token = auth.accessToken;
+  const data = {name:'Kakap mitra',category_id:1,grams:500,stock:20,price:42000,description:'Ikan laut',freshness:'Segar'};
+  await call(token,'POST','products',file(data),403);
+  await call(operator,'PATCH','stores/'+store.id,{status:'Aktif',reason:'Alamat sesuai'});
+  await call(token,'POST','products',file(data));
+  const product = (await call(token,'GET','products'))[0];
+  await call(seller,'PATCH','products/'+product.id,{stock:99,previous_stock:20},404);
+  await call(ayu,'POST','cart',{product_id:product.id,quantity:1});
+  const original = await prepare(ayu);
+  await root.query('UPDATE products SET price=47000 WHERE id=1');
+  await buy(ayu,original,409);
+  await root.query('UPDATE products SET price=45000 WHERE id=1');
+  const placed = await buy(ayu,original);
+  const cart = (await call(ayu,'GET','cart')).raw;
+  assert.equal(cart.length,1);
+  assert.equal(cart[0].store_id,store.id);
+  await post(seller,placed.id,'reject',{reason:'Tidak dapat dikirim'});
+  await call(ayu,'DELETE','cart/'+product.id);
+});
+
+test('Aduan sebelum kirim, refund transfer penuh dan larangan pencairan',async () => {
+  const {id} = await buy(ayu,await prepare(ayu,6,'Transfer'));
+  await post(seller,id,'accept');
+  await post(ayu,id,'payments',file({reference:'SC-550'}));
+  await post(operator,id,'verify',{approve:true,mutation_id:3});
+  await post(seller,id,'complaints',file({reason:'Produk rusak'}));
+  await post(seller,id,'ship',{checked:true},409);
+  await post(ayu,id,'complaints',file({reason:'Aduan kedua'}),409);
+  await post(operator,id,'resolve',{cancel:false,reason:'Produk pengganti tersedia'});
+  await post(ayu,id,'complaints',file({reason:'Produk pengganti tidak cocok'}));
+  await post(operator,id,'resolve',{cancel:true,reason:'Kembalikan dana'});
+  await post(operator,id,'refund',{reference:'REF-550'});
+  await post(operator,id,'payout',{reference:'DUPLIKAT'},409);
+  const row = await detail(ayu,id);
+  assert.equal(row.stock_restored,1);
+  assert.equal(row.payment_status,'Dikembalikan');
+  const [[settlement]] = await root.query('SELECT amount FROM settlements WHERE order_id=?',[id]);
+  assert.equal(settlement.amount,55000);
+});
+
+test('Dua kiriman checkout berkunci sama dan bukti melewati tenggat',async () => {
+  const data = await prepare(bima,1,'Transfer');
+  const key = randomUUID();
+  const responses = await Promise.all([buy(bima,data,0,key),buy(bima,data,0,key)]);
+  assert.equal(responses[0].id,responses[1].id);
+  const id = responses[0].id;
+  assert.ok(id);
+  await post(seller,id,'accept');
+  await root.query('UPDATE orders SET deadline=UTC_TIMESTAMP()-INTERVAL 2 MINUTE WHERE id=?',[id]);
+  await post(bima,id,'payments',file({reference:'SC-450'}),409);
+  assert.equal((await detail(bima,id)).status,'Dibatalkan');
+});
