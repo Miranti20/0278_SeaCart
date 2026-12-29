@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -11,8 +12,11 @@ android {
 
     defaultConfig {
         applicationId = "com.example.seacart"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 37
+        val server = providers.gradleProperty("SEACART_API_URL")
+            .getOrElse("http://10.0.2.2:3000/api/").trimEnd('/') + "/"
+        buildConfigField("String", "API_URL", "\"$server\"")
         versionCode = 1
         versionName = "1.0"
 
@@ -27,11 +31,12 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -44,6 +49,15 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.navigation)
+    implementation(libs.androidx.lifecycle.compose)
+    implementation(libs.androidx.viewmodel.compose)
+    implementation(libs.androidx.icons)
+    implementation(libs.serialization)
+    implementation(libs.retrofit)
+    implementation(libs.gson.converter)
+    implementation(libs.okhttp.logging)
+    implementation(libs.coil)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
