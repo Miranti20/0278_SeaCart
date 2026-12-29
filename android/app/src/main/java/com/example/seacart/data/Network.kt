@@ -101,8 +101,10 @@ class Network(sessions: SessionManager) {
 
     private val plain = OkHttpClient.Builder().callTimeout(35, TimeUnit.SECONDS)
         .retryOnConnectionFailure(false).apply {
-            if (BuildConfig.DEBUG) addInterceptor(HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.NONE
+            if (BuildConfig.DEBUG) addInterceptor(HttpLoggingInterceptor { line ->
+                android.util.Log.d("SeaCart", line.substringBefore("http"))
+            }.apply {
+                level = HttpLoggingInterceptor.Level.BASIC
             })
         }.build()
     val auth: AuthApi = retrofit(plain).create(AuthApi::class.java)

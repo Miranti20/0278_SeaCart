@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -59,10 +60,10 @@ private data class Tab(val page: Page, val icon: ImageVector, val title: String 
 
 private fun tabs(role: String) = when (role) {
     "Pembeli" -> listOf(Tab(Page.Catalog,Icons.Outlined.SetMeal),Tab(Page.Cart,Icons.Outlined.ShoppingCart),
-        Tab(Page.Orders,Icons.Outlined.ReceiptLong),Tab(Page.Account,Icons.Outlined.Person))
-    "Penjual" -> listOf(Tab(Page.Products,Icons.Outlined.Inventory2),Tab(Page.Orders,Icons.Outlined.ReceiptLong),
+        Tab(Page.Orders,Icons.AutoMirrored.Outlined.ReceiptLong),Tab(Page.Account,Icons.Outlined.Person))
+    "Penjual" -> listOf(Tab(Page.Products,Icons.Outlined.Inventory2),Tab(Page.Orders,Icons.AutoMirrored.Outlined.ReceiptLong),
         Tab(Page.Store,Icons.Outlined.Storefront))
-    else -> listOf(Tab(Page.Dashboard,Icons.Outlined.Dashboard),Tab(Page.Orders,Icons.Outlined.ReceiptLong,"Transaksi"),
+    else -> listOf(Tab(Page.Dashboard,Icons.Outlined.Dashboard),Tab(Page.Orders,Icons.AutoMirrored.Outlined.ReceiptLong,"Transaksi"),
         Tab(Page.Admin,Icons.Outlined.Settings))
 }
 
@@ -130,7 +131,7 @@ private fun tabs(role: String) = when (role) {
                             }
                         },actions = {
                             if (page !in listOf(Page.EditProduct,Page.File,Page.Account,Page.Admin)) {
-                                IconButton(vm::reload,enabled = !s.loading && !s.busy) { Icon(Icons.Outlined.Refresh,"Muat ulang") }
+                                IconButton(vm::reload,enabled = !s.loading && !s.busy && !s.uncertain) { Icon(Icons.Outlined.Refresh,"Muat ulang") }
                             }
                         })
                 },

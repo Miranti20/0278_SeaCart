@@ -67,6 +67,14 @@ import com.example.seacart.viewmodel.UiState
 ) {
     val quote = state.quote
     var method by remember(quote?.quote_token) { mutableStateOf(if (quote?.zone?.cod == 1) "COD" else "Transfer") }
+    if (state.uncertain) {
+        Panel {
+            Title("Konfirmasi checkout belum diterima")
+            Text("Koneksi terputus. Periksa kembali dengan rincian yang sama agar pesanan tidak dibuat dua kali.")
+            MainButton("Periksa pesanan kembali", !state.busy) { purchase(method) }
+        }
+        return
+    }
     LazyColumn(verticalArrangement = gaps) {
         item { Title("Alamat pengantaran") }
         if (state.selected == null) item { Hint("Pilih atau tambahkan alamat untuk menghitung ongkir.") }

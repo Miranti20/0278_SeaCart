@@ -19,7 +19,7 @@ data class UiState(
     val products: List<Product> = emptyList(), val product: Product? = null,
     val categories: List<Category> = emptyList(), val addresses: List<Address> = emptyList(),
     val selected: Int? = null, val quote: Quote? = null, val routeError: String? = null,
-    val priceChanged: Boolean = false, val orders: List<Order> = emptyList(), val order: Order? = null,
+    val priceChanged: Boolean = false, val uncertain: Boolean = false, val orders: List<Order> = emptyList(), val order: Order? = null,
     val stores: List<Store> = emptyList(), val zones: List<Zone> = emptyList(),
     val counts: List<Count> = emptyList(), val log: List<Event> = emptyList(),
     val payouts: List<Payout> = emptyList(), val mutations: List<Mutation> = emptyList(),
@@ -61,7 +61,7 @@ class SeaViewModel(
     }
 
     fun reload() {
-        if (mutable.value.busy) return
+        if (mutable.value.busy || mutable.value.uncertain) return
         reading?.cancel()
         reading = viewModelScope.launch {
             mutable.update { it.copy(loading = true, error = null) }
@@ -128,16 +128,19 @@ class SeaViewModel(
     fun acknowledge() = mutable.update { it.copy(priceChanged = false) }
 
     fun checkout(method: String) {
-        val quote = mutable.value.quote ?: return
         if (mutable.value.priceChanged) return
+        val selected = pending ?: (mutable.value.quote?.let { it to method } ?: return)
         write {
-            val selected = pending ?: (quote to method)
             pending = selected
             try {
                 val created = shop.checkout(checkoutKey, dest.id, selected.first, selected.second)
                 pending = null
                 channel.send(Effect.Purchased(created.id))
+            } catch (e: IOException) {
+                mutable.update { it.copy(uncertain = true, quote = selected.first) }
+                throw e
             } catch (e: HttpException) {
+                mutable.update { it.copy(uncertain = false) }
                 pending = null
                 checkoutKey = UUID.randomUUID().toString()
                 if (e.code() == 409) mutable.update { it.copy(priceChanged = true) }
@@ -173,7 +176,7 @@ class SeaViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                refresh = e is IOException || (e is HttpException && e.code() == 409)
+                refresh = (e is IOException && pending == null) || (e is HttpException && e.code() == 409)
                 channel.send(Effect.Message(ApiErrorParser.message(e)))
             } finally {
                 mutable.update { it.copy(busy = false) }

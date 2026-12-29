@@ -17,8 +17,8 @@ class AccountRepository(private val sessions: SessionManager, private val networ
     suspend fun profile(): User {
         val old = requireNotNull(current.value)
         val user = network.api.me()
-        if (current.value?.refreshToken == old.refreshToken) {
-            current.value?.let { sessions.replaceIfCurrent(it, it.copy(user = user)) }
+        current.value?.takeIf { it.refreshToken == old.refreshToken }?.let {
+            sessions.replaceIfCurrent(it, it.copy(user = user))
         }
         return user
     }
@@ -27,7 +27,9 @@ class AccountRepository(private val sessions: SessionManager, private val networ
         try {
             network.auth.logout(mapOf("refreshToken" to old.refreshToken))
         } finally {
-            if (current.value?.refreshToken == old.refreshToken) sessions.save(null)
+            current.value?.takeIf { it.refreshToken == old.refreshToken }?.let {
+                sessions.replaceIfCurrent(it, null)
+            }
         }
     }
 }
