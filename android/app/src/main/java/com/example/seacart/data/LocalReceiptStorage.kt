@@ -37,7 +37,8 @@ class LocalReceiptStorage(private val context: Context, private val sessions: Se
         val output = file(order.buyer_id, order.number)
         val temp = File.createTempFile("nota", ".tmp", output.parentFile)
         try {
-            PdfDocument().use { document ->
+            val document = PdfDocument()
+            try {
                 val ink = Paint(Paint.ANTI_ALIAS_FLAG)
                 var index = 0
                 var y = 0f
@@ -94,6 +95,8 @@ class LocalReceiptStorage(private val context: Context, private val sessions: Se
                 line("Transaksi simulasi SeaCart")
                 document.finishPage(page)
                 temp.outputStream().use { document.writeTo(it) }
+            } finally {
+                document.close()
             }
             directory(order.buyer_id)
             Files.move(temp.toPath(), output.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
