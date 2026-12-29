@@ -170,3 +170,111 @@ test('Tenggat konfirmasi dan penyelesaian manual setelah 48 jam',async () => {
   await post(operator,id,'finish',{checked:true,reason:'Bukti tanda terima sesuai'});
   assert.equal((await detail(ayu,id)).status,'Selesai');
 });
+
+test('UJI-04 CRUDS dan data berelasi tidak dapat dihapus sembarangan',async () => {
+  const id = list => list.raw[0].id;
+  await call(operator,'POST','categories',{name:'Uji unik'});
+  await call(operator,'POST','categories',{name:'Uji unik'},409);
+  const category = id(await call(operator,'GET','categories?q=unik'));
+  await call(operator,'PUT','categories/'+category,{name:'Uji produk'});
+  const zone = {city:'Sleman',district:'Uji zona',active:true,cod:true};
+  await call(operator,'POST','zones',zone);
+  await call(operator,'POST','zones',zone,409);
+  const zoneId = id(await call(operator,'GET','zones?q=Uji'));
+  await call(operator,'PUT','zones/'+zoneId,{...zone,cod:false});
+  assert.equal((await call(operator,'GET','zones?q=Uji'))[0].cod,0);
+  await call(operator,'DELETE','zones/'+zoneId);
+  const product = {name:'Udang uji',category_id:category,price:22000,grams:500,stock:15,description:'Uji katalog',freshness:'Segar'};
+  await call(seller,'POST','products',file(product));
+  const productId = id(await call(ayu,'GET','products?q=Udang%20uji'));
+  const path = 'products/'+productId;
+  await call(operator,'DELETE','categories/'+category,undefined,409);
+  await call(seller,'PUT',path,file({...product,previous_stock:15,price:33000}));
+  assert.equal((await call(ayu,'GET',path)).price,33000);
+  await call(ayu,'POST','cart',{product_id:productId,quantity:1});
+  await call(ayu,'POST','cart',{product_id:productId,quantity:1});
+  assert.equal((await call(ayu,'GET','cart?q=Udang%20uji'))[0].quantity,2);
+  await call(bima,'PUT','cart/'+productId,{quantity:2},404);
+  await call(ayu,'PUT','cart/'+productId,{quantity:3});
+  await call(seller,'DELETE',path,undefined,409);
+  await call(seller,'PATCH',path,{active:false});
+  assert.equal((await call(ayu,'GET','cart'))[0].active,0);
+  await call(ayu,'DELETE','cart/'+productId);
+  await call(seller,'DELETE',path);
+  await call(operator,'DELETE','categories/'+category);
+  await call(seller,'DELETE','products/1',undefined,409);
+});
+
+test('UJI-05 batas tarif, zona non-COD, rute gagal dan perubahan total',async () => {
+  const body = await prepare(ayu);
+  for (const [meters,fee] of [[1999,0],[2000,5000],[3999,5000],[4000,10000]]) {
+    process.env.DEMO_ROUTE = String(meters);
+    assert.equal((await call(ayu,'POST','orders/quote',body)).shipping,fee);
+  }
+  await buy(ayu,body,409);
+  process.env.DEMO_ROUTE = 'fail';
+  await call(ayu,'POST','orders/quote',body,422);
+  process.env.DEMO_ROUTE = '1999';
+  const other = await call(ayu,'POST','orders/quote',{...body,address_id:2});
+  assert.equal(other.zone.cod,0);
+  await buy(ayu,{...body,address_id:2,quote_token:other.quote_token},422);
+  await call(ayu,'DELETE','cart/1');
+});
+
+test('UJI-06 Pesan Lagi memakai harga terbaru dan melewati stok kosong',async () => {
+  await call(ayu,'POST','cart',{product_id:2,quantity:1});
+  const id = await order();
+  await post(seller,id,'ship',{checked:true});
+  await post(seller,id,'deliver',file({paid:107000}));
+  await post(ayu,id,'finish');
+  await root.query('UPDATE products SET price=46000 WHERE id=1');
+  await root.query('UPDATE products SET stock=0 WHERE id=2');
+  const report = await post(ayu,id,'reorder');
+  assert.match(report.message,/harga baru/);
+  assert.match(report.message,/dilewati/);
+  assert.equal((await call(ayu,'GET','cart'))[0].price,46000);
+  await call(ayu,'DELETE','cart/1');
+  await root.query('UPDATE products SET price=45000 WHERE id=1');
+});
+
+test('UJI-08 satu alamat utama, ganti pilihan dan hapus tanpa mengganti otomatis',async () => {
+  const address = {label:'Uji rumah',recipient:'Ayu',phone:'08112345678',city:'Bantul',district:'Kasihan',
+    latitude:-7.81,longitude:110.32,street:'Jl. Uji',is_primary:true};
+  await call(ayu,'POST','addresses',address);
+  const row = (await call(ayu,'GET','addresses?q=Uji'))[0];
+  assert.equal(row.is_primary,1);
+  await call(bima,'DELETE','addresses/'+row.id,undefined,404);
+  await call(ayu,'PUT','addresses/'+row.id,{...address,label:'Baru'});
+  await call(ayu,'PATCH','addresses/1/primary',{});
+  await call(ayu,'PATCH','addresses/'+row.id+'/primary',{});
+  const list = async () => (await call(ayu,'GET','addresses')).raw.filter(a=>a.is_primary);
+  assert.equal((await list()).length,1);
+  await call(ayu,'DELETE','addresses/'+row.id);
+  assert.equal((await list()).length,0);
+  await call(ayu,'PATCH','addresses/1/primary',{});
+});
+
+test('UJI-09 stok 4, 3, 1, 0, halaman kedua dan produk diarsipkan',async () => {
+  const result = await call(ayu,'GET','products?page=2');
+  assert.equal(result.raw.length,5);
+  for (const stock of [4,3,1,0]) {
+    const p = await call(seller,'GET','products/3');
+    await call(seller,'PATCH','products/3',{stock,previous_stock:p.stock});
+    const rows = (await call(seller,'GET','products?low=1')).raw;
+    assert.equal(rows.some(p=>p.id===3),stock===1 || stock===3);
+  }
+  await call(ayu,'POST','cart',{product_id:3,quantity:1},409);
+  await call(seller,'PATCH','products/1',{active:false});
+  await call(ayu,'GET','products/1',undefined,404);
+  await call(seller,'PATCH','products/1',{active:true});
+});
+
+test('Penangguhan menahan penjualan baru tanpa menghentikan pengiriman aktif',async () => {
+  const id = await order();
+  await call(operator,'PATCH','stores/1',{status:'Ditangguhkan',reason:'Peninjauan'});
+  await call(ayu,'POST','cart',{product_id:1,quantity:1},409);
+  await ship(id);
+  await call(operator,'PATCH','stores/1',{status:'Aktif',reason:'Disetujui'});
+  await post(ayu,id,'finish');
+  assert.ok((await call(operator,'GET','audit')).raw.length);
+});
