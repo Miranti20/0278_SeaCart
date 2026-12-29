@@ -89,6 +89,28 @@ Setiap mutasi hanya dapat dipakai sekali. Untuk menguji nominal lain, tambahkan 
 - Nota disimpan di `filesDir/receipts/{userId}/nota_{orderNumber}.pdf`. Akses **Akun → Nota offline** dari akun pembeli yang masih aktif. Unggahan bukti menerima JPG, PNG atau PDF hingga 5 MB. Foto produk menerima JPG dan PNG.
 - Peta memakai [OpenStreetMap](https://www.openstreetmap.org/copyright) dan rute memakai [OSRM](https://project-osrm.org/). Foto ilustrasi per kelompok produk demo berasal dari [TheMealDB](https://www.themealdb.com/) dan [CSIRO, ScienceImage 10696](https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_10696_Mud_crabs_are_caught_measured_tagged_and_released_as_part_of_the_research_into_the_effectiveness_of_green_zones_in_Moreton_Bay.jpg). Foto produk penjual berasal dari unggahan toko.
 
+## Hasil verifikasi 29 Desember 2026
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Build debug dan paket tes perangkat | Berhasil. APK memakai minSdk 26, targetSdk 35, compileSdk 37.2 |
+| Aturan backend | 3 tes lulus untuk tarif, rute gagal dan identifikasi berkas |
+| Integrasi Express + MySQL 8.4 | 15 tes lulus. Termasuk pemesanan stok terakhir secara bersamaan, keranjang lintas toko, idempotensi, verifikasi, refund dan pencairan |
+| Android JVM dan Robolectric API 35 | 7 tes lulus termasuk navigasi tiga peran yang terhubung ke API lokal dan MySQL, serta pembatasan akses nota tersimpan |
+| Pemeriksaan di perangkat | Pembuatan PDF native dan pemeriksaan visual nota masih perlu dijalankan di HP atau emulator. Uji jarak otomatis menggunakan nilai simulasi untuk memastikan batas tarif |
+
+## Pengujian aplikasi Android
+
+- **Build dan pengujian lokal**. Jalankan `bash gradlew :app:assembleDebug :app:testDebugUnitTest` dari `android/` atau gunakan `.\gradlew.bat` di PowerShell. Tes lokal memeriksa deklarasi Retrofit, format WIB dan Rupiah, batas stok, identitas tujuan navigasi, alur pendaftaran serta pembatasan akses nota yang sudah tersimpan.
+- **Uji tiga peran dengan API**. Jalankan backend berisi seed awal di komputer yang sama. Gunakan skema demo baru agar alamat dan toko bawaan tersedia. Di PowerShell, jalankan perintah berikut dari `android/`. Parameter alamat di sini hanya berlaku pada Gradle untuk pengujian JVM. Uji ini otomatis dilewati ketika alamat pengujian lokal tidak dipilih.
+
+  ```powershell
+  .\gradlew.bat :app:testDebugUnitTest "-PSEACART_API_URL=http://127.0.0.1:3000/api/"
+  ```
+
+  `LiveTest` masuk sebagai pembeli dan membuka keranjang, alamat, serta nota. Pengujian dilanjutkan ke halaman produk dan pesanan penjual, lalu dasbor dan daftar penjual dari akun admin.
+- **PDF native**. Sambungkan emulator atau perangkat, lalu jalankan `.\gradlew.bat :app:connectedDebugAndroidTest` dari folder Android. `ReceiptDeviceTest` membuat file lewat `PdfDocument`, membaca tanda pengenal PDF melalui `FileProvider`, dan memeriksa pembatasan akses antar akun. Lanjutkan UJI-01 untuk pemeriksaan visual nota. Pengujian di perangkat perlu dijalankan terpisah dari pengujian JVM.
+
 ## Checklist penerimaan SRS
 
 Jalankan `npm test` dan `npm run test:integration` dari `backend`. Pengujian integrasi membuat skema sementara dengan nama acak lalu menghapus skema itu setelah tes. Gunakan akun MySQL lokal yang boleh membuat dan menghapus skema pengujian. Pada folder `android` jalankan `.\gradlew.bat :app:testDebugUnitTest`. Siapkan koneksi internet untuk unduhan dependensi pertama.
