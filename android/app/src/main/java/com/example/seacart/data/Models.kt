@@ -9,7 +9,7 @@ data class User(
 data class Session(val user: User, val accessToken: String, val refreshToken: String)
 data class ResultMessage(val message: String)
 data class CreatedOrder(val id: Int, val number: String)
-data class Category(val id: Int, val name: String)
+data class Category(val id: Int, val name: String, val description: String = "")
 data class Zone(val id: Int, val city: String, val district: String, val active: Int, val cod: Int)
 data class Address(
     val id: Int, val label: String, val recipient: String, val phone: String,

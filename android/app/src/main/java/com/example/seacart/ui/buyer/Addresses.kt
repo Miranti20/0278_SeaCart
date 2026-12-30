@@ -33,7 +33,7 @@ import com.example.seacart.viewmodel.UiState
     if (show) AddressForm(edit,{show = false},submit)
 }
 
-@Composable private fun AddressForm(a: Address?, close: () -> Unit, submit: (Change) -> Unit) {
+@Composable private fun AddressForm(a: Address?, close: () -> Unit, submit: (Change) -> Unit, openMap: Boolean = false) {
     var label by remember { mutableStateOf(a?.label.orEmpty()) }
     var name by remember { mutableStateOf(a?.recipient.orEmpty()) }
     var phone by remember { mutableStateOf(a?.phone.orEmpty()) }
@@ -43,28 +43,31 @@ import com.example.seacart.viewmodel.UiState
     var lat by remember { mutableStateOf(a?.latitude?.toString().orEmpty()) }
     var lon by remember { mutableStateOf(a?.longitude?.toString().orEmpty()) }
     var primary by remember { mutableStateOf(a?.is_primary == 1) }
-    val valid = listOf(label,name,city,district,street).all { it.isNotBlank() } &&
-        phone.matches(Regex("[+]?[0-9]{8,15}")) && validPoint(lat,lon)
+    val valid = listOf(InputRules.text(label,70),InputRules.text(name,100),InputRules.text(city,80),
+        InputRules.text(district,80),InputRules.text(street,350),InputRules.phone(phone)).all { it == null } && validPoint(lat,lon)
     FormDialog(if (a == null) "Tambah alamat" else "Ubah alamat","Simpan",valid,close,{
         submit(Change(Action.AddressSave,a?.id ?: 0,mapOf("label" to label,"recipient" to name,
             "phone" to phone,"city" to city,"district" to district,"street" to street,
             "latitude" to lat,"longitude" to lon,"is_primary" to primary)))
     }) {
-        Field("Label alamat",label) { label = it }
+        PointPicker(lat,lon,openMap) { x,y -> lat = x; lon = y }
+        Hint("Pastikan jalan, kecamatan, dan kota sesuai pin. Perubahan alamat tersimpan berlaku untuk pesanan berikutnya.")
+        Field("Label alamat",label, error = InputRules.text(label,70)) { label = it }
         Field("Nama penerima",name) { name = it }
-        Field("Telepon (8–15 digit)",phone,KeyboardType.Phone) { phone = it }
-        Field("Kota atau kabupaten",city) { city = it }
-        Field("Kecamatan",district) { district = it }
-        Field("Alamat lengkap",street,multiline = true) { street = it }
-        PointPicker(lat,lon) { x,y -> lat = x; lon = y }
+        Field("Telepon (8–15 digit)",phone,KeyboardType.Phone, error = InputRules.phone(phone)) { phone = it }
+        Field("Kota atau kabupaten",city, error = InputRules.text(city,80)) { city = it }
+        Field("Kecamatan",district, error = InputRules.text(district,80)) { district = it }
+        Field("Alamat lengkap",street,multiline = true, error = InputRules.text(street,350)) { street = it }
         Check("Alamat Utama",primary) { primary = it }
     }
 }
 
 @Composable fun Checkout(
     state: UiState, select: (Int) -> Unit, addresses: () -> Unit, retry: () -> Unit,
-    purchase: (String) -> Unit, acknowledge: () -> Unit
+    purchase: (String) -> Unit, acknowledge: () -> Unit, submit: (Change) -> Unit
 ) {
+    var editing by remember { mutableStateOf<Address?>(null) }
+    editing?.let { AddressForm(it,{ editing = null },submit,openMap = true) }
     val quote = state.quote
     var method by remember(quote?.quote_token) { mutableStateOf(if (quote?.zone?.cod == 1) "COD" else "Transfer") }
     if (state.uncertain) {
@@ -83,7 +86,10 @@ import com.example.seacart.viewmodel.UiState
                 Title(a.label + if (a.is_primary == 1) " • Utama" else "")
                 Text(a.recipient + " • " + a.phone)
                 Hint(a.full)
-                if (state.selected == a.id) StatusBadge("Dipilih") else Alt("Kirim ke sini") { select(a.id) }
+                if (state.selected == a.id) {
+                    StatusBadge("Dipilih")
+                    Alt("Ubah titik di peta",!state.busy) { editing = a }
+                } else Alt("Kirim ke sini") { select(a.id) }
             }
         }
         item { Alt("Kelola alamat",action = addresses) }

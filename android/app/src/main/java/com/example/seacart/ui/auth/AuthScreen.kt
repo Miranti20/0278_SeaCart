@@ -1,6 +1,5 @@
 package com.example.seacart.ui.auth
 
-import android.util.Patterns
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -22,9 +21,9 @@ import com.example.seacart.viewmodel.AuthState
     var lat by remember { mutableStateOf("") }
     var lon by remember { mutableStateOf("") }
     val seller = register && role == "Penjual"
-    val valid = Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() && password.trim().length >= 8 &&
-        password.toByteArray().size <= 72 && (!register || name.isNotBlank()) &&
-        (!seller || shop.isNotBlank() && validPoint(lat,lon))
+    val valid = InputRules.email(email) == null && InputRules.password(password) == null &&
+        (!register || InputRules.text(name,100) == null) &&
+        (!seller || InputRules.text(shop,120) == null && validPoint(lat,lon))
     Surface(Modifier.fillMaxSize(),color = MaterialTheme.colorScheme.background) {
         Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = gaps) {
@@ -36,11 +35,11 @@ import com.example.seacart.viewmodel.AuthState
                     ChoiceRow(listOf("Pembeli","Penjual"),role) { role = it }
                     Field("Nama lengkap",name) { name = it }
                 }
-                Field("Email",email,KeyboardType.Email) { email = it }
-                Field("Kata sandi",password,KeyboardType.Password) { password = it }
-                if (register || password.isNotEmpty() && password.length < 8) Hint("Gunakan minimal 8 karakter.")
+                Field("Email",email,KeyboardType.Email, error = InputRules.email(email)) { email = it }
+                Field("Kata sandi",password,KeyboardType.Password, error = InputRules.password(password)) { password = it }
+                if (register && password.isEmpty()) Hint("Gunakan minimal 8 karakter.")
                 if (seller) {
-                    Field("Nama toko",shop) { shop = it }
+                    Field("Nama toko",shop, error = InputRules.text(shop,120)) { shop = it }
                     PointPicker(lat,lon) { a,b -> lat = a; lon = b }
                     Hint("Penjualan dibuka setelah super admin menyetujui toko.")
                 }

@@ -162,7 +162,7 @@ private fun tabs(role: String) = when (role) {
                             },vm::submit)
                             Page.Product -> s.product?.let { ProductDetail(it,vm::submit) { switch(Page.Cart) } }
                             Page.Cart -> Cart(s,vm::submit) { open(Page.Checkout,it) }
-                            Page.Checkout -> Checkout(s,vm::choose,{open(Page.Addresses)},vm::reload,vm::checkout,vm::acknowledge)
+                            Page.Checkout -> Checkout(s,vm::choose,{open(Page.Addresses)},vm::reload,vm::checkout,vm::acknowledge,vm::submit)
                             Page.Addresses -> AddressList(s,vm::filter,vm::submit)
                             Page.Orders -> OrderList(s,user.role == "Super Admin",{open(Page.Detail,it)},vm::filter,vm::paginate)
                             Page.Detail -> OrderDetail(s,user,vm::submit,{open(Page.File,it)},vm::reload)

@@ -61,13 +61,13 @@ private val statuses = listOf("Menunggu Konfirmasi","Menunggu Pembayaran","Dipro
             if (admin) {
                 Alt(if (show) "Tutup filter" else "Filter transaksi") { show = !show }
                 if (show) Panel {
-                    Field("Tanggal WIB (YYYY-MM-DD)",date) { date = it }
-                    Field("Nama toko",shop) { shop = it }
+                    Field("Tanggal WIB (YYYY-MM-DD)",date, error = InputRules.date(date)) { date = it }
+                    Field("Nama toko",shop, error = InputRules.text(shop,120,true)) { shop = it }
                     Hint("Metode bayar")
                     ChoiceRow(listOf("Semua","COD","Transfer"),method) { method = it }
                     Hint("Status pesanan")
                     ChoiceRow(listOf("Semua") + statuses,status) { status = it }
-                    MainButton("Terapkan",date.isBlank() || runCatching { java.time.LocalDate.parse(date) }.isSuccess) {
+                    MainButton("Terapkan",InputRules.date(date) == null && InputRules.text(shop,120,true) == null) {
                         filter(filters + mapOf("date" to date,"store" to shop,"method" to method.removePrefix("Semua"),
                             "status" to status.removePrefix("Semua")))
                     }

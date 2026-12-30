@@ -45,6 +45,26 @@ import kotlinx.coroutines.delay
                 StatusBadge(o.status,o.status == "Dibatalkan")
                 Text("Pembayaran • ${o.method}")
                 StatusBadge(o.payment_status,o.payment_status == "Perlu Perbaikan")
+                if (buyer && o.method == "Transfer") {
+                    when {
+                        o.status == "Menunggu Konfirmasi" -> {
+                            Text("Tunggu penjual menerima pesanan", style = MaterialTheme.typography.titleSmall)
+                            Hint("Belum perlu transfer. Tombol Unggah Bukti akan muncul setelah penjual menerima pesanan.")
+                            Alt("Periksa status",!s.busy,refresh)
+                        }
+                        o.status == "Menunggu Pembayaran" && o.payment_status == "Dalam Verifikasi" ->
+                            Hint("Bukti sudah diterima. Super admin sedang memeriksa transfer.")
+                        o.status == "Menunggu Pembayaran" &&
+                            o.payment_status in listOf("Menunggu Transfer","Perlu Perbaikan") -> {
+                            o.rejection?.let { Text(it,color = MaterialTheme.colorScheme.error) }
+                            Hint("Simulasi pembayaran • Jangan kirim uang sungguhan.")
+                            Text("Bank SeaCart • " + o.destination.orEmpty() + " • " + formatRupiah(o.total))
+                            MainButton(if (o.payment_status == "Perlu Perbaikan") "Unggah ulang bukti" else "Unggah Bukti", !s.busy) {
+                                dialog = Action.Pay
+                            }
+                        }
+                    }
+                }
                 if (o.complaint_id != null) StatusBadge("Aduan terbuka",true)
                 o.settlement_ref?.let { Hint("Referensi penyelesaian • $it") }
                 if (o.deadline != null && o.payment_status != "Dalam Verifikasi") Deadline(o.deadline,refresh)
@@ -70,11 +90,11 @@ import kotlinx.coroutines.delay
                 }
             }
         }
-        if (o.proof_id != null || o.delivery_id != null || o.destination != null) item {
+        if (o.proof_id != null || o.delivery_id != null || (!buyer && o.destination != null)) item {
             Panel {
-                o.destination?.let { Title("Simulasi • Bank SeaCart"); Text("Rekening $it • a.n. SeaCart") }
+                if (!buyer || o.payment_status == "Dalam Verifikasi") o.destination?.let { Title("Simulasi • Bank SeaCart"); Text("Rekening $it • a.n. SeaCart") }
                 o.reference?.let { Text("Referensi transfer • $it") }
-                o.rejection?.let { Text(it,color = MaterialTheme.colorScheme.error) }
+                if (!buyer) o.rejection?.let { Text(it,color = MaterialTheme.colorScheme.error) }
                 o.proof_id?.let { Alt("Buka bukti transfer") { file(it) } }
                 o.delivery_id?.let { Alt("Buka bukti serah terima") { file(it) } }
             }
@@ -97,10 +117,6 @@ import kotlinx.coroutines.delay
                 if (seller && o.status == "Menunggu Konfirmasi") {
                     MainButton("Terima Pesanan") { send(Action.Accept) }
                     Alt("Tolak Pesanan") { dialog = Action.Reject }
-                }
-                if (buyer && o.status == "Menunggu Pembayaran" &&
-                    o.payment_status in listOf("Menunggu Transfer","Perlu Perbaikan")) {
-                    MainButton("Unggah Bukti") { dialog = Action.Pay }
                 }
                 if (admin && o.payment_status == "Dalam Verifikasi") {
                     Verification(o,s.mutations,submit) { dialog = Action.Verify }
@@ -145,6 +161,10 @@ import kotlinx.coroutines.delay
     Panel {
         Title("Mutasi uji")
         Hint("Cocokkan bukti, rekening tujuan, nominal, dan referensi transfer.")
+        if (mutations.none { it.reference == o.reference && it.amount == o.total && it.destination == o.destination && it.order_id == null }) {
+            Text("Belum ada mutasi uji yang cocok dan belum dipakai.",color = MaterialTheme.colorScheme.error)
+            Hint("Periksa nomor referensi dan nominal. Minta pembeli mengunggah ulang jika datanya salah.")
+        }
         mutations.forEach { m ->
             val match = m.reference == o.reference && m.amount == o.total && m.destination == o.destination && m.order_id == null
             Text("${m.reference} • ${m.destination} • ${formatRupiah(m.amount)}")
@@ -179,7 +199,8 @@ import kotlinx.coroutines.delay
     var file by remember { mutableStateOf<Uri?>(null) }
     val reasonNeeded = action in listOf(Action.Reject,Action.Verify,Action.Complaint,Action.Resolve,Action.Finish)
     val refNeeded = action in listOf(Action.Pay,Action.Refund,Action.Payout)
-    val evidenceNeeded = action == Action.Pay || action == Action.Deliver
+    val evidenceNeeded = action == Action.Pay
+    val refError = InputRules.text(reference,if (evidenceNeeded) 64 else 80)
     val checkLabel = when (action) {
         Action.Ship -> "Kondisi seafood, berat, jumlah, dan kemasan sudah sesuai."
         Action.Deliver -> if (o.method == "COD") "Sudah menerima tunai ${formatRupiah(o.total)}." else "Pesanan sudah diserahkan."
@@ -187,7 +208,8 @@ import kotlinx.coroutines.delay
         Action.Refund -> if (o.method == "COD") "Penjual sudah mengonfirmasi pengembalian tunai." else "Dana simulasi platform telah dikembalikan."
         else -> null
     }
-    val valid = (!reasonNeeded || reason.isNotBlank()) && (!refNeeded || reference.isNotBlank()) &&
+    val valid = (!reasonNeeded || InputRules.text(reason,500) == null) && (!refNeeded || refError == null) &&
+        InputRules.text(notes,2000,true) == null &&
         (!evidenceNeeded || file != null) && (checkLabel == null || check)
     FormDialog(title,"Konfirmasi",valid,close,{
         val fields = buildMap<String,Any> {
@@ -206,14 +228,21 @@ import kotlinx.coroutines.delay
                 cancel = it == "Batalkan Pesanan"
             }
         }
+        if (action == Action.Pay) {
+            Hint("Gunakan nomor referensi mutasi uji dan contoh berkas tanpa data bank pribadi. Keduanya wajib diisi.")
+        }
         if (refNeeded) {
             Title(formatRupiah(o.total))
-            Field("Nomor referensi",reference) { reference = it }
+            Field("Nomor referensi",reference, error = refError) { reference = it }
         }
-        if (reasonNeeded) Field("Alasan",reason,multiline = true) { reason = it }
-        if (action == Action.Complaint) Field("Catatan (opsional)",notes,multiline = true) { notes = it }
-        if (evidenceNeeded || action == Action.Complaint) {
-            Hint(if (evidenceNeeded) "Lampirkan bukti" else "Lampiran opsional")
+        if (reasonNeeded) Field("Alasan",reason,multiline = true, error = InputRules.text(reason,500)) { reason = it }
+        if (action == Action.Complaint) Field("Catatan (opsional)",notes,multiline = true, error = InputRules.text(notes,2000,true)) { notes = it }
+        if (evidenceNeeded || action == Action.Complaint || action == Action.Deliver) {
+            Hint(when (action) {
+                Action.Pay -> "Lampirkan bukti transfer (wajib)"
+                Action.Deliver -> "Bukti serah terima (opsional). Super admin memerlukan bukti jika penerimaan diselesaikan secara manual."
+                else -> "Lampiran opsional"
+            })
             Picker(file) { file = it }
         }
         checkLabel?.let { Check(it,check) { value -> check = value } }

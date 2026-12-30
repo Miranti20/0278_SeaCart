@@ -12,6 +12,7 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -89,11 +90,18 @@ val curve = RoundedCornerShape(18.dp)
 }
 @Composable fun Field(
     label: String, value: String, keyboard: KeyboardType = KeyboardType.Text, multiline: Boolean = false,
-    onChange: (String) -> Unit
+    error: String? = InputRules.text(value,100), onChange: (String) -> Unit
 ) {
     var visible by remember { mutableStateOf(false) }
     val password = keyboard == KeyboardType.Password
-    OutlinedTextField(value, onValueChange = onChange, modifier = Modifier.fillMaxWidth(), label = { Text(label) },
+    var visited by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }
+    val problem = error?.takeIf { value.isNotEmpty() || visited && !focused }
+    OutlinedTextField(value, onValueChange = onChange, modifier = Modifier.fillMaxWidth().onFocusChanged {
+        focused = it.isFocused
+        if (focused) visited = true
+    }, label = { Text(label) }, isError = problem != null,
+        supportingText = problem?.let { { Text(it) } },
         singleLine = !multiline, minLines = if (multiline) 3 else 1, shape = RoundedCornerShape(13.dp),
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
         visualTransformation = if (password && !visible) PasswordVisualTransformation() else VisualTransformation.None,

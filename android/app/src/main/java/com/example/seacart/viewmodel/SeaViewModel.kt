@@ -140,7 +140,9 @@ class SeaViewModel(
                 mutable.update { it.copy(uncertain = true, quote = selected.first) }
                 throw e
             } catch (e: HttpException) {
-                mutable.update { it.copy(uncertain = false) }
+                mutable.update { it.copy(uncertain = false, quote = null,
+                    routeError = if (e.code() == 422 || e.code() == 503)
+                        "Rincian pengiriman belum valid. Periksa alamat atau hitung ulang ongkir." else null) }
                 pending = null
                 checkoutKey = UUID.randomUUID().toString()
                 if (e.code() == 409) mutable.update { it.copy(priceChanged = true) }
