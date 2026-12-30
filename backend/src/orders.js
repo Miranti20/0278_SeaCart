@@ -67,7 +67,7 @@ async function cancel(db,o,user,reason) {
   }
   if (paid(o)) await query(db, 'INSERT INTO settlements SET ?', [{order_id:o.id,kind:'Pengembalian',amount:o.total}]);
   await change(db,o,user,'Pesanan dibatalkan',{ status:'Dibatalkan', deadline:null, stock_restored:restore },
-    {payment_status: paid(o) ? 'Pengembalian Diproses' : 'Belum Dibayar'}, {reason});
+    {payment_status: paid(o) ? 'Pengembalian Diproses' : 'Dibatalkan'}, {reason});
 }
 
 export async function expireOrders() {
@@ -175,7 +175,7 @@ orders.post('/orders/:id/deliver',seller,upload,operation(async (db,o,req) => {
     requireThat(integer(req.body.paid,'Pelunasan',1,Number.MAX_SAFE_INTEGER) === o.total,'Pelunasan COD harus sesuai total.');
     Object.assign(payment,{payment_status:'Lunas COD',paid_at:new Date()});
   }
-  const delivery_id = await saveFile(db,req.user,req.file,'delivery');
+  const delivery_id = req.file ? await saveFile(db,req.user,req.file,'delivery') : null;
   await change(db,o,req.user,'Serah terima dicatat',{status:'Sudah Diantar',delivered_at:new Date(),delivery_id},
     payment,{attachment:delivery_id});
 }));

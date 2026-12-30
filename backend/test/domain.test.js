@@ -9,6 +9,7 @@ test('UJI-05 tarif hanya naik setiap 2.000 meter penuh', () => {
 test('Titik kosong dan rute gagal tidak mendapat ongkir gratis',async () => {
   assert.throws(() => point({latitude:'',longitude:110}));
   const pin = {latitude:-7.81,longitude:110.32};
+  process.env.NODE_ENV = 'test';
   process.env.DEMO_ROUTE = 'fail';
   await assert.rejects(route(pin,pin),/Rute tidak ditemukan/);
 });

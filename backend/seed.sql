@@ -11,8 +11,12 @@ INSERT INTO stores (id,user_id,name,latitude,longitude,status) VALUES
 (1,2,'Bahari Segar',-7.80959,110.32313,'Aktif'),
 (2,3,'Pesisir Mina',-7.7754,110.3761,'Menunggu Verifikasi');
 
-INSERT INTO categories (id,name) VALUES
-(1,'Ikan Segar'), (2,'Udang'), (3,'Kepiting & Rajungan'), (4,'Kerang'), (5,'Cumi & Sotong');
+INSERT INTO categories (id,name,description) VALUES
+(1,'Ikan Segar','Ikan laut segar dalam kemasan siap masak.'),
+(2,'Udang','Udang utuh atau kupas dalam berbagai ukuran.'),
+(3,'Kepiting & Rajungan','Kepiting dan rajungan berdasarkan berat dan kondisi.'),
+(4,'Kerang','Aneka kerang pilihan dari pemasok.'),
+(5,'Cumi & Sotong','Cumi dan sotong utuh atau sudah dibersihkan.');
 
 INSERT INTO products (store_id,category_id,name,grade,freshness,grams,price,stock,description,sample_photo) VALUES
 (1,1,'Kakap Merah','A','Segar',500,45000,16,'Kakap Merah segar pilihan, dikemas per 500 gram. Simpan dingin dan olah pada hari yang sama.','fish'),
@@ -52,5 +56,5 @@ INSERT INTO addresses (buyer_id,label,recipient,phone,city,district,street,latit
 
 INSERT INTO test_bank_mutations (reference,destination,amount) VALUES
 ('SC-450','8800278',45000), ('SC-500','8800278',50000), ('SC-550','8800278',55000),
-('SC-950','8800278',95000), ('SC-1000','8800278',100000);
+('SC-950','8800278',95000), ('SC-1000','8800278',100000), ('SC-690','8800278',69000);
 COMMIT;

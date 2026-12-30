@@ -32,7 +32,8 @@ CREATE TABLE IF NOT EXISTS stores (
 
 CREATE TABLE IF NOT EXISTS categories (
   id INT PRIMARY KEY AUTO_INCREMENT,
-  name VARCHAR(90) NOT NULL UNIQUE
+  name VARCHAR(90) NOT NULL UNIQUE,
+  description VARCHAR(500) NOT NULL DEFAULT ''
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS uploads (
@@ -151,7 +152,7 @@ CREATE TABLE IF NOT EXISTS test_bank_mutations (
 CREATE TABLE IF NOT EXISTS payments (
   order_id INT PRIMARY KEY,
   method ENUM('COD','Transfer') NOT NULL,
-  payment_status ENUM('Belum Dibayar','Menunggu Penagihan COD','Lunas COD','Menunggu Transfer','Dalam Verifikasi','Perlu Perbaikan','Terverifikasi','Pengembalian Diproses','Dikembalikan') NOT NULL,
+  payment_status ENUM('Belum Dibayar','Menunggu Penagihan COD','Lunas COD','Menunggu Transfer','Dalam Verifikasi','Perlu Perbaikan','Terverifikasi','Pengembalian Diproses','Dikembalikan','Dibatalkan') NOT NULL,
   reference VARCHAR(64),
   mutation_id INT UNIQUE,
   proof_id INT,

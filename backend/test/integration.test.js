@@ -9,6 +9,7 @@ import 'dotenv/config';
 // Selalu pakai skema acak agar pengujian tidak menyentuh data aplikasi.
 const database = 'seacart_test_' + randomUUID().replaceAll('-','');
 
+process.env.NODE_ENV = 'test';
 process.env.DB_NAME = database;
 process.env.JWT_SECRET = randomUUID();
 process.env.DEMO_ROUTE = '1999';
@@ -144,6 +145,7 @@ test('UJI-03 dua pembeli serentak dan stok kembali satu kali',async () => {
   const uid = [ayu,bima][win], id = results[win].id;
   await post(uid,id,'cancel');
   await post(uid,id,'cancel',{},409);
+  assert.equal((await detail(uid,id)).payment_status,'Dibatalkan');
   assert.equal((await call(ayu,'GET','products/7')).stock,1);
   await call([bima,ayu][win],'DELETE','cart/7');
 });
@@ -173,10 +175,12 @@ test('Tenggat konfirmasi dan penyelesaian manual setelah 48 jam',async () => {
 
 test('UJI-04 CRUDS dan data berelasi tidak dapat dihapus sembarangan',async () => {
   const id = list => list.raw[0].id;
-  await call(operator,'POST','categories',{name:'Uji unik'});
-  await call(operator,'POST','categories',{name:'Uji unik'},409);
+  await call(operator,'POST','categories',{name:'Uji unik',description:'Paket bahari'});
+  await call(operator,'POST','categories',{name:'Uji unik',description:'Paket bahari'},409);
   const category = id(await call(operator,'GET','categories?q=unik'));
-  await call(operator,'PUT','categories/'+category,{name:'Uji produk'});
+  await call(operator,'PUT','categories/'+category,{name:'Uji produk',description:'Hasil muara'});
+  assert.equal((await call(operator,'GET','categories?q=muara'))[0].description,'Hasil muara');
+  await call(operator,'POST','categories',{name:'Tanpa deskripsi',description:' '},422);
   const zone = {city:'Sleman',district:'Uji zona',active:true,cod:true};
   await call(operator,'POST','zones',zone);
   await call(operator,'POST','zones',zone,409);
@@ -337,4 +341,76 @@ test('Dua kiriman checkout berkunci sama dan bukti melewati tenggat',async () =>
   await root.query('UPDATE orders SET deadline=UTC_TIMESTAMP()-INTERVAL 2 MINUTE WHERE id=?',[id]);
   await post(bima,id,'payments',file({reference:'SC-450'}),409);
   assert.equal((await detail(bima,id)).status,'Dibatalkan');
+  assert.equal((await detail(bima,id)).payment_status,'Dibatalkan');
+});
+
+test('FR-33 timeout OSRM menolak quote dan checkout tanpa mengubah stok atau keranjang', async t => {
+  const body = await prepare(ayu);
+  const before = (await call(ayu,'GET','products/1')).stock;
+  const actual = global.fetch;
+  delete process.env.DEMO_ROUTE;
+  t.mock.method(global,'fetch',(url,...args) => String(url).startsWith(api) ?
+    actual(url,...args) : Promise.reject(new DOMException('OSRM', 'TimeoutError')));
+  try {
+    await call(ayu,'POST','orders/quote',body,503);
+    await buy(ayu,body,503);
+    assert.equal((await call(ayu,'GET','products/1')).stock,before);
+    assert.ok((await call(ayu,'GET','cart')).raw.some(row => row.id === 1));
+    await call(ayu,'DELETE','cart/1');
+  } finally {
+    process.env.DEMO_ROUTE = '1999';
+  }
+});
+
+test('FR-19 serah terima COD tanpa lampiran, pelunasan tetap wajib dan admin perlu bukti',async () => {
+  const id = await order();
+  await post(seller,id,'ship',{checked:true});
+  await post(seller,id,'deliver',{paid:1},422);
+  await post(seller,id,'deliver',{paid:(await detail(ayu,id)).total});
+  const delivered = await detail(ayu,id);
+  assert.equal(delivered.delivery_id,null);
+  assert.equal(delivered.payment_status,'Lunas COD');
+  await root.query('UPDATE orders SET delivered_at=UTC_TIMESTAMP()-INTERVAL 49 HOUR WHERE id=?',[id]);
+  await post(operator,id,'finish',{checked:true,reason:'Tes'},409);
+  await post(ayu,id,'finish');
+});
+
+test('Migrasi skema lama aman saat dijalankan kembali', async () => {
+  const {upgrade} = await import('../src/migrate.js');
+  await root.query('ALTER TABLE categories DROP COLUMN description');
+  await root.query("UPDATE payments SET payment_status='Belum Dibayar' WHERE payment_status='Dibatalkan'");
+  await root.query(`ALTER TABLE payments MODIFY payment_status ENUM('Belum Dibayar','Menunggu Penagihan COD',
+    'Lunas COD','Menunggu Transfer','Dalam Verifikasi','Perlu Perbaikan','Terverifikasi','Pengembalian Diproses','Dikembalikan') NOT NULL`);
+  await upgrade(root);
+  await upgrade(root);
+  const [rows] = await root.query(`SELECT p.payment_status FROM orders o JOIN payments p ON p.order_id=o.id
+    WHERE o.status='Dibatalkan' AND p.paid_at IS NULL`);
+  assert.ok(rows.length && rows.every(r => r.payment_status === 'Dibatalkan'));
+  await root.query('SELECT description FROM categories');
+});
+
+test('Sotong Kupas Rp69.000, bukti setelah konfirmasi dan serah terima tanpa foto',async () => {
+  process.env.DEMO_ROUTE = '2457';
+  try {
+    const [[item]] = await root.query("SELECT id FROM products WHERE name='Sotong Kupas'");
+    const {id} = await buy(ayu,await prepare(ayu,item.id,'Transfer'));
+    assert.equal((await detail(ayu,id)).total,69000);
+    await post(ayu,id,'payments',file({reference:'SC-690'}),409);
+    await post(seller,id,'accept');
+    await post(ayu,id,'payments',{reference:'SC-690'},422);
+    await post(ayu,id,'payments',file({reference:'SC-690'}));
+    const check = await detail(operator,id);
+    assert.equal(check.payment_status,'Dalam Verifikasi');
+    await call(operator,'GET','files/'+check.proof_id);
+    const mutation = (await call(operator,'GET','mutations')).raw.find(m => m.reference === 'SC-690');
+    await post(operator,id,'verify',{approve:true,mutation_id:mutation.id});
+    await post(seller,id,'ship',{checked:true});
+    const form = new FormData();
+    form.append('checked','true');
+    await post(seller,id,'deliver',form);
+    const delivered = await detail(ayu,id);
+    assert.equal(delivered.delivery_id,null);
+    assert.equal(delivered.payment_status,'Terverifikasi');
+    await post(ayu,id,'finish');
+  } finally { process.env.DEMO_ROUTE = '1999'; }
 });

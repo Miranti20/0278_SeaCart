@@ -45,7 +45,7 @@ for (const [path, table] of [['/categories','categories'],['/zones','shipping_zo
   management.get(path, async (req, res) => {
     if (!category) requireThat(req.user.role === 'Super Admin', 'Akses zona terbatas.', 403);
     const keyword = search(req.query.q);
-    const rows = category ? await query(pool, 'SELECT * FROM categories WHERE name LIKE ? ORDER BY name', [keyword]) :
+    const rows = category ? await query(pool, 'SELECT * FROM categories WHERE name LIKE ? OR description LIKE ? ORDER BY name', [keyword,keyword]) :
       await query(pool, 'SELECT * FROM shipping_zones WHERE city LIKE ? OR district LIKE ? ORDER BY city,district', [keyword, keyword]);
     res.json(rows);
   });
@@ -58,7 +58,10 @@ for (const [path, table] of [['/categories','categories'],['/zones','shipping_zo
       if (req.method === 'DELETE') {
         await query(db, 'DELETE FROM ?? WHERE id=?', [table,id]);
       } else {
-        const data = category ? { name: field(req.body.name,'Nama kategori',90) } :
+        const data = category ? {
+          name: field(req.body.name,'Nama kategori',90),
+          description: field(req.body.description,'Deskripsi kategori',500)
+        } :
           { ...region(req.body), active: flag(req.body.active), cod: flag(req.body.cod) };
         if (id) await query(db, 'UPDATE ?? SET ? WHERE id=?', [table,data,id]);
         else target = (await query(db, 'INSERT INTO ?? SET ?', [table,data])).insertId;
