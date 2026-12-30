@@ -1,10 +1,12 @@
 import 'dotenv/config';
+import { readFileSync } from 'node:fs';
 import mysql from 'mysql2/promise';
 
 export const database = process.env.DB_NAME || 'seacart';
 export const settings = {
   host: process.env.DB_HOST || '127.0.0.1', port: Number(process.env.DB_PORT || 3306),
   user: process.env.DB_USER, password: process.env.DB_PASSWORD,
+  ...(process.env.DB_PUBLIC_KEY ? {serverPublicKey: readFileSync(process.env.DB_PUBLIC_KEY, 'utf8')} : {}),
   charset: 'utf8mb4', timezone: 'Z', decimalNumbers: true
 };
 export const pool = mysql.createPool({ ...settings, database, connectionLimit: 12 });

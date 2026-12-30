@@ -10,3 +10,8 @@
 **/build/
 backend/coverage/
 .DS_Store
+
+**/seacart_local.pem
+*.p12
+*.key
+**/.kotlin/

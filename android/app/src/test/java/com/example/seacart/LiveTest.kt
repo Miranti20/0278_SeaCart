@@ -25,7 +25,7 @@ class LiveTest {
 
     // Aktifkan hanya untuk pengujian lokal terhadap data demo.
     @Test fun validateRoles() {
-        assumeTrue(BuildConfig.API_URL == "http://127.0.0.1:3000/api/")
+        assumeTrue(BuildConfig.API_URL == "https://127.0.0.1:3000/api/")
         val app = ui.activity.application as SeaCartApp
         ui.onAllNodes(hasSetTextAction())[0].performTextInput("ayu@seacart.test")
         ui.onAllNodes(hasSetTextAction())[1].performTextInput("SeaCart!2026")

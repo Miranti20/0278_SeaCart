@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SeaCart"
+rootProject.name = "SeaCartStudio"
 include(":app")

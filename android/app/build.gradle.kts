@@ -15,15 +15,20 @@ android {
         minSdk = 26
         targetSdk = 35
         val server = providers.gradleProperty("SEACART_API_URL")
-            .getOrElse("http://10.0.2.2:3000/api/").trimEnd('/') + "/"
+            .getOrElse("https://10.0.2.2:3000/api/").trimEnd('/') + "/"
+        require(server.startsWith("https://")) { "Alamat API SeaCart harus menggunakan HTTPS." }
         buildConfigField("String", "API_URL", "\"$server\"")
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 3
+        versionName = "1.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        getByName("debug") {
+            // Memungkinkan Run dari Android Studio berdampingan dengan APK demo.
+            applicationIdSuffix = ".mysql80"
+        }
         release {
             optimization {
                 enable = false
@@ -73,3 +78,12 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
+
+// Hanya sertifikat publik dari komputer ini yang disertakan ke APK debug.
+val localCertificate = tasks.register<Exec>("localCertificate") {
+    val cert = file("src/debug/res/raw/seacart_local.pem")
+    environment("JAVA_HOME", System.getProperty("java.home"))
+    commandLine("node", rootProject.file("../backend/src/tls.js").absolutePath)
+    onlyIf { !cert.exists() }
+}
+tasks.matching { it.name == "preDebugBuild" }.configureEach { dependsOn(localCertificate) }
