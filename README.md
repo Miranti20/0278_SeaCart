@@ -8,15 +8,15 @@ Aplikasi Android untuk memesan kepiting dan aneka seafood langsung dari pemasok.
 ## Kode proyek
 
 - [Mobile](android/) memuat aplikasi Kotlin dan Jetpack Compose. Buka folder `android` lewat Android Studio.
-- [API](backend/) memuat layanan REST dengan Express dan MySQL 8.0. Peluncur API dan aplikasi Android dapat berada di folder terpisah pada komputer yang sama. Cukup jalankan satu server.
+- [API SeaCart](https://github.com/Miranti20/0278_SeaCart_API) memuat layanan REST dengan Express dan MySQL 8.0. Repositori Mobile juga menyimpan [salinan backend](backend/) agar paket lama tetap bisa dijalankan. Gunakan satu peluncur saja.
 - [Riwayat perubahan API](https://github.com/Miranti20/0278_SeaCart/commits/master/backend/) dan [riwayat Mobile](https://github.com/Miranti20/0278_SeaCart/commits/master/android/) mencatat pengembangan masing-masing bagian.
 
 ## Cara menjalankan di Windows
 
 Gunakan Android Studio dengan JDK 21, Android SDK Platform 37.2, Build Tools 37, emulator API 26 ke atas, Node.js 22 atau 24 termasuk npm, serta MySQL **Server** 8.0. Workbench saja belum menyediakan program server. Siapkan internet untuk pengunduhan pertama, peta, foto ilustrasi dan rute jalan.
 
-1. Ekstrak seluruh ZIP ke folder baru yang bisa ditulis. Tutup jendela server SeaCart versi sebelumnya agar port 3000 tersedia.
-2. Klik dua kali **Mulai-SeaCart.cmd**. Tunggu tulisan **SeaCart siap. HTTPS aktif di port 3000**. Biarkan jendela terbuka.
+1. Ekstrak ZIP API dan Mobile ke dua folder terpisah di laptop yang sama. Tutup jendela server SeaCart versi sebelumnya agar port 3000 tersedia.
+2. Dari folder API, klik dua kali **Mulai-SeaCart.cmd**. Tunggu tulisan **SeaCart siap. HTTPS aktif di port 3000**. Biarkan jendela terbuka.
 3. Di Android Studio, klik **Open** dan pilih folder **android** dari proyek Mobile. Tunggu Gradle selesai, pilih modul **app** dan emulator, lalu klik **Run ▶**. Buka aplikasi **SeaCart 1.2** jika ada versi lama di emulator.
 
 Tidak perlu mengaktifkan XAMPP, membuka Postman, mengimpor SQL, memasang APK manual, atau memasukkan kata sandi MySQL lama. Tekan **Ctrl+C** di jendela server untuk mengakhiri demo. Untuk membuka kembali, ulangi langkah 2 dan tekan Run pada proyek yang sama.
@@ -132,7 +132,7 @@ Untuk pengembang, `npm test` dan `npm run test:integration` dijalankan dari `bac
 | --- | --- |
 | 22 November 2026 | Inisialisasi proyek Android Studio pada 9de1332. |
 | 29 Desember 2026 | Implementasi bertahap REST API, MySQL, tampilan tiga peran, transaksi, nota, pengujian dan panduan demo. |
-| 30 Desember 2026 | Peta interaktif, perubahan titik saat checkout, deskripsi kategori, validasi, unggah bukti, perbaikan transaksi, peluncur MySQL 8.0, HTTPS dan uji ulang. API dapat dijalankan terpisah dari folder Android. |
+| 30 Desember 2026 | Peta interaktif, perubahan titik saat checkout, deskripsi kategori, validasi, unggah bukti, perbaikan transaksi, peluncur MySQL 8.0, HTTPS dan uji ulang. Pemisahan [repositori API](https://github.com/Miranti20/0278_SeaCart_API/commit/94433e1e8a245000ddbb7326de69e001dce8412d). Build debug Android dari folder terpisah berhasil dan sertifikat publik pada APK cocok dengan sertifikat API. |
 
 Riwayat commit mencatat tanggal pengerjaan aktual. Untuk pembaruan berikutnya, tambahkan baris bertanggal berisi fitur, hasil uji, dan kendala minggu tersebut.
 
