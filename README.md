@@ -1,44 +1,21 @@
-# SeaCart
+# SeaCart 1.2
 
-Aplikasi Android pemesanan seafood dari pemasok lokal. Pembeli memesan per toko, penjual menyiapkan dan mengantar paket, lalu super admin mengawasi transaksi. COD dibayar ke penjual saat barang datang. Transfer, pengembalian, dan pencairan menggunakan **simulasi**, tanpa perpindahan uang sungguhan.
+Aplikasi Android untuk memesan kepiting dan aneka seafood langsung dari pemasok. Pembeli memesan per toko, penjual menyiapkan dan mengantar pesanan, sedangkan super admin memeriksa pembayaran dan menangani aduan. Pembayaran pada proyek kuliah ini memakai data simulasi.
 
 **Miranti · 20240140278 · Pengembangan Aplikasi Mobile 2026**  
-Repositori [Miranti20/0278_SeaCart](https://github.com/Miranti20/0278_SeaCart) · Acuan SRS SeaCart v0.3
+[Miranti20/0278_SeaCart](https://github.com/Miranti20/0278_SeaCart) · SRS SeaCart v0.3
 
-## Menjalankan demo
+## Cara menjalankan di Windows
 
-Siapkan Node.js 22 atau 24, MySQL Community Server 8.4 dengan InnoDB, Android Studio yang mendukung AGP 9.4.1, JDK 21, Android SDK Platform 37.2 dan Build Tools 37. Gunakan server **MySQL 8.4** untuk sintaks penguncian `FOR UPDATE OF`. Skema akun demo hanya untuk basis data pengembangan.
+Gunakan Android Studio dengan JDK 21, Android SDK Platform 37.2, Build Tools 37, emulator API 26 ke atas, Node.js 22 atau 24 termasuk npm, serta MySQL **Server** 8.0. Workbench saja belum menyediakan program server. Siapkan internet untuk pengunduhan pertama, peta, foto ilustrasi dan rute jalan.
 
-### 1. Jalankan API
+1. Ekstrak seluruh ZIP ke folder baru yang bisa ditulis. Tutup jendela server SeaCart versi sebelumnya agar port 3000 tersedia.
+2. Klik dua kali **Mulai-SeaCart.cmd**. Tunggu tulisan **SeaCart siap. HTTPS aktif di port 3000**. Biarkan jendela terbuka.
+3. Di Android Studio, klik **Open** dan pilih folder **android** yang berada di samping folder **backend**. Tunggu Gradle selesai, pilih modul **app** dan emulator, lalu klik **Run ▶**. Buka aplikasi **SeaCart 1.2** jika ada versi lama di emulator.
 
-Dari PowerShell di folder tempat menyimpan proyek, jalankan perintah berikut.
+Tidak perlu mengaktifkan XAMPP, membuka Postman, mengimpor SQL, memasang APK manual, atau memasukkan kata sandi MySQL lama. Tekan **Ctrl+C** di jendela server untuk mengakhiri demo. Untuk membuka kembali, ulangi langkah 2 dan tekan Run pada proyek yang sama.
 
-```powershell
-git clone https://github.com/Miranti20/0278_SeaCart.git
-cd 0278_SeaCart/backend
-npm ci
-Copy-Item .env.example .env
-node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
-```
-
-Masukkan hasil perintah terakhir ke `JWT_SECRET` di `backend/.env`. Isi `DB_HOST`, `DB_PORT`, `DB_USER`, dan `DB_PASSWORD` sesuai MySQL lokal. Pengguna MySQL memerlukan izin membuat skema `seacart` atau akses ke skema kosong yang sudah disiapkan. Gunakan `DEMO_SEED=true` untuk akun dan produk contoh. Simpan berkas, kemudian jalankan dari `backend/`.
-
-```powershell
-npm run db:init
-npm start
-```
-
-Buka [pemeriksaan API](http://localhost:3000/api/health). Respons normal memuat pesan **SeaCart siap.** Biarkan terminal aktif. `db:init` membaca `schema.sql` dan mengisi `seed.sql` hanya saat tabel pengguna masih kosong. Untuk mengulang seluruh demo dari awal, gunakan nama basis data baru di `DB_NAME` lalu jalankan inisialisasi lagi.
-
-### 2. Jalankan Android
-
-1. Pilih **File → Open** di Android Studio dan buka folder **android** yang berisi `settings.gradle.kts`. Pilih Gradle JDK 21, gunakan wrapper proyek dan tunggu sinkronisasi selesai.
-2. Untuk emulator Android Studio, gunakan alamat bawaan `http://10.0.2.2:3000/api/`. Buka alamat `http://10.0.2.2:3000/api/health` di Chrome emulator untuk mengecek koneksi. Gunakan API 26 atau lebih baru.
-3. Untuk HP fisik, hubungkan komputer dan HP ke Wi-Fi yang sama. Temukan IPv4 komputer lewat `ipconfig`, lalu isi `SEACART_API_URL=http://192.168.1.20:3000/api/` di `%USERPROFILE%/.gradle/gradle.properties` dengan IP komputer sendiri. Izinkan port 3000 pada jaringan privat dan sinkronkan ulang. HTTP lokal hanya diaktifkan pada varian debug. Untuk rilis gunakan URL HTTPS.
-4. Pilih varian **debug**, pilih perangkat, lalu klik **Run**. Untuk demo tiga peran, gunakan beberapa emulator atau keluar dari menu Akun, Toko, atau Administrasi dan masuk dengan peran berikutnya. Tekan ikon muat ulang saat pengguna lain mengubah transaksi.
-5. Untuk membuat APK lewat PowerShell, masuk ke folder `android` lalu jalankan `.\gradlew.bat :app:assembleDebug`. Hasilnya ada di `app/build/outputs/apk/debug/app-debug.apk`. Pada macOS/Linux, gunakan `bash gradlew :app:assembleDebug`.
-
-### 3. Akun dan data uji
+## Akun dan data uji
 
 Semua akun demo di bawah memakai kata sandi **SeaCart!2026**.
 
@@ -50,23 +27,31 @@ Semua akun demo di bawah memakai kata sandi **SeaCart!2026**.
 | Calon penjual | mitra@seacart.test | Pesisir Mina, menunggu verifikasi |
 | Super admin | admin@seacart.test | Kelola toko, transaksi, kategori, zona dan audit |
 
-Untuk demonstrasi transfer, gunakan Ayu, alamat Rumah, dan satu paket **Kakap Merah** seharga Rp45.000. Gunakan `DEMO_ROUTE=1999` sebelum memulai server untuk memperoleh ongkir Rp0 secara konsisten. Sesudah penjual menerima pesanan, unggah foto atau PDF contoh dan gunakan referensi **SC-450**. Tujuan simulasi adalah **Bank SeaCart 8800278**. Super admin harus mencocokkan tujuan, nominal total, dan referensi.
+### Uji pesanan pertama
 
-| Referensi | Nominal mutasi uji |
+1. Masuk sebagai Ayu. Buka **Akun → Alamat saya** untuk mengubah titik di peta. Ketuk atau geser peta, lalu tekan **Gunakan titik ini** dan simpan alamat. Alamat tertulis tetap perlu diisi. Izin lokasi hanya diperlukan saat memakai **Lokasi saya**.
+2. Masukkan satu paket Sotong Kupas Rp64.000 ke keranjang. Pilih Rumah di Kasihan. Jika rute jalan menghasilkan ongkir Rp5.000, totalnya Rp69.000. Pilih Transfer dan buat pesanan. Saat layanan rute gagal, periksa koneksi dan pilih **Coba Lagi**.
+3. Keluar dan masuk sebagai penjual. Buka pesanan dan tekan **Terima Pesanan**.
+4. Masuk kembali sebagai Ayu. Buka detail pesanan dan tekan **Unggah Bukti**. Pilih JPG, PNG atau PDF contoh hingga 5 MB yang tersedia di emulator. Gunakan referensi mutasi dengan nominal yang sama persis. Jangan gunakan bukti bank pribadi atau mengirim uang.
+5. Masuk sebagai super admin. Cocokkan berkas, tujuan simulasi **8800278**, nominal, serta referensi. Setujui hanya bila cocok. Masing-masing mutasi berlaku sekali. Penjual dapat mengirim dan mencatat serah terima. Pembeli mengonfirmasi penerimaan lalu menyimpan nota.
+6. Untuk uji tanpa mutasi, pilih COD di Kasihan. Penjual wajib memastikan pelunasan sesuai total. Bukti serah terima bersifat opsional untuk kedua metode.
+
+| Referensi uji | Total termasuk ongkir |
 | --- | ---: |
 | SC-450 | Rp45.000 |
 | SC-500 | Rp50.000 |
 | SC-550 | Rp55.000 |
+| SC-690 | Rp69.000 |
 | SC-950 | Rp95.000 |
 | SC-1000 | Rp100.000 |
 
-Setiap mutasi hanya dapat dipakai sekali. Untuk menguji nominal lain, tambahkan mutasi uji yang sesuai ke `test_bank_mutations` pada database demo. Pembayaran yang sedang diperiksa tetap bisa diverifikasi setelah batas unggah berakhir. Penolakan setelah batas tersebut membatalkan pesanan.
+Jika total berbeda, gunakan keranjang lain yang totalnya cocok dengan mutasi yang masih tersedia atau pilih COD sebelum checkout. Jarak dihitung ulang setiap kali alamat berubah dan ketika pesanan dibuat. Tidak ada payment gateway atau transaksi bank sungguhan.
 
 ## Aturan pengiriman dan transaksi
 
-- Isi kota/kabupaten dan kecamatan yang berpasangan, misalnya **Bantul / Kasihan** atau **Sleman / Gamping**. Titik peta menyimpan lintang dan bujur. Gamping hanya menerima transfer, Kasihan dan Wirobrajan mendukung COD, Sewon mula-mula nonaktif.
-- Kosongkan `DEMO_ROUTE` untuk meminta rute jalan OSRM. Backend menghitung `floor(jarak_meter / 2000) × Rp5.000` saat meninjau dan saat memesan. Jika layanan kehabisan waktu, `ROUTE_FALLBACK=true` mengaktifkan estimasi Haversine × 1,3 yang diberi label di layar. Gunakan `false` untuk mewajibkan rute jalan. Koordinat yang salah atau hasil tanpa rute menghentikan checkout.
-- Isi `DEMO_ROUTE` dengan jarak dalam meter atau `fail` untuk simulasi lokal. Mulai ulang API setiap mengganti konfigurasi. Mode jarak tetap diabaikan pada `NODE_ENV=production`.
+- Contoh pasangan kota dan kecamatan meliputi Bantul / Kasihan dan Sleman / Gamping. Gamping hanya menerima transfer, Kasihan dan Wirobrajan mendukung COD, sedangkan Sewon awalnya nonaktif.
+- Server meminta rute jalan OSRM untuk titik toko dan alamat pembeli. Rumus ongkir adalah `floor(jarak_meter / 2000) × Rp5.000`. Hasil untuk 1.999 m, 2.000 m, 3.999 m dan 4.000 m berturut-turut Rp0, Rp5.000, Rp5.000 dan Rp10.000. Jika rute tidak valid atau layanan tidak merespons, checkout ditahan dan stok serta keranjang dipertahankan. Jarak simulasi hanya tersedia di lingkungan pengujian otomatis.
+- Pembatalan sebelum pelunasan mengubah status pesanan dan pembayaran menjadi **Dibatalkan**. Status transaksi yang sudah dibayar mengikuti proses pengembalian dana.
 - Satu checkout menangani seluruh keranjang satu toko. Backend mengunci stok, memvalidasi ulang ringkasan, menyimpan salinan alamat, zona, item dan harga, lalu membersihkan kelompok toko yang dibeli. Kunci idempotensi melindungi pengiriman ulang permintaan yang sama.
 - Penjual memiliki waktu dua jam untuk menerima pesanan. Pembeli transfer memiliki waktu dua jam sejak penerimaan untuk mengunggah bukti. Pemeriksaan tenggat berlangsung setiap menit dan saat daftar/detail dibaca.
 - Aduan terbuka menahan proses kirim, penyelesaian dan pencairan. Pembatalan sebelum barang berangkat mengembalikan stok satu kali. Stok yang sudah berangkat diperiksa penjual sebelum disesuaikan. Pembatalan pesanan lunas menghasilkan pengembalian penuh. Pada COD, admin mencatat konfirmasi pengembalian tunai dari penjual.
@@ -89,39 +74,45 @@ Setiap mutasi hanya dapat dipakai sekali. Untuk menguji nominal lain, tambahkan 
 - Nota disimpan di `filesDir/receipts/{userId}/nota_{orderNumber}.pdf`. Akses **Akun → Nota offline** dari akun pembeli yang masih aktif. Unggahan bukti menerima JPG, PNG atau PDF hingga 5 MB. Foto produk menerima JPG dan PNG.
 - Peta memakai [OpenStreetMap](https://www.openstreetmap.org/copyright) dan rute memakai [OSRM](https://project-osrm.org/). Foto ilustrasi per kelompok produk demo berasal dari [TheMealDB](https://www.themealdb.com/) dan [CSIRO, ScienceImage 10696](https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_10696_Mud_crabs_are_caught_measured_tagged_and_released_as_part_of_the_research_into_the_effectiveness_of_green_zones_in_Moreton_Bay.jpg). Foto produk penjual berasal dari unggahan toko.
 
-## Hasil verifikasi 29 Desember 2026
+## Konfigurasi lokal dan pemecahan masalah
+
+**Lokasi MySQL.** Peluncur mencari `mysqld.exe` di instalasi standar MySQL Server 8.0 dan konfigurasi layanan MySQL80. Jika terpasang di tempat lain, tambahkan variabel lingkungan pengguna Windows bernama `MYSQLD` dengan nilai jalur lengkap ke `mysqld.exe`, kemudian buka ulang peluncur. Program memeriksa versi sebelum menjalankan server.
+
+**Basis data.** Peluncur memulai instance lokal MySQL 8.0 pada `127.0.0.1:3307` menggunakan direktori data sendiri di `%LOCALAPPDATA%\SeaCart0278\mysql80`. Port 3306 dan data XAMPP atau layanan MySQL80 lama dibiarkan utuh. Data contoh diisi pada database kosong. Data dari XAMPP tidak disalin. Tampilan di Workbench pada koneksi lama tidak menampilkan data demo ini. Akun aplikasi untuk skema `seacart` dibuat secara lokal. Peluncur membaca kunci publik MySQL dari direktori datanya sendiri.
+
+**Lupa kata sandi MySQL80 lama.** SeaCart 1.2 tidak memerlukannya. Jika akses administrator ke layanan lama memang diperlukan, baca [prosedur resmi untuk Windows](https://dev.mysql.com/doc/refman/8.0/en/resetting-permissions.html). Perubahan kata sandi pada layanan itu dapat memengaruhi aplikasi lain yang masih memakai akun tersebut.
+
+**Port sedang dipakai.** Tutup server SeaCart lama sebelum membuka versi baru. Jika aplikasi lain memakai port 3307, hentikan aplikasi itu hanya jika aman. Untuk menelusuri kendala, periksa pesan pada jendela server. Jangan membagikan isi folder `%LOCALAPPDATA%\SeaCart0278` karena terdapat konfigurasi privat, data MySQL, log inisialisasi dan kunci lokal.
+
+**HTTPS.** Server mendengarkan pada loopback laptop. Emulator Android mengakses `https://10.0.2.2:3000/api/`. Peluncur menggunakan keytool dari JDK dan menyiapkan sertifikat untuk laptop ini. Hanya sertifikat publik yang dimasukkan ke aplikasi debug. Aplikasi tidak menerima HTTP. Saat berpindah laptop, jalankan peluncur pada laptop tujuan lalu build kembali lewat Run. Jika sertifikat dua tahunnya kedaluwarsa, hentikan server, ganti nama subfolder `https` di direktori privat SeaCart, lalu ulangi langkah 2 dan 3. Pertahankan folder basis data. Versi rilis memerlukan endpoint HTTPS dengan sertifikat tepercaya tersendiri.
+
+**Konfigurasi manual untuk pengembang.** Untuk memakai instance MySQL 8.0 sendiri, jalankan `npm ci` di `backend`, salin `.env.example` ke `.env`, lalu isi kredensial akun khusus, nama database, jalur kunci publik tepercaya di `DB_PUBLIC_KEY`, dan `JWT_SECRET` acak minimal 32 karakter. Gunakan `npm run db:init` sebelum `npm start`. Inisialisasi menambah kolom deskripsi kategori dan status pembayaran pada skema SeaCart lama. Cadangkan data lebih dulu. Isi deskripsi kategori lama melalui menu admin. Jalur manual ini terpisah dari peluncur Windows.
+
+## Hasil pengujian 30 Desember 2026
 
 | Pemeriksaan | Hasil |
 | --- | --- |
-| Build debug dan paket tes perangkat | Berhasil. APK memakai minSdk 26, targetSdk 35, compileSdk 37.2 |
-| Aturan backend | 3 tes lulus untuk tarif, rute gagal dan identifikasi berkas |
-| Integrasi Express + MySQL 8.4 | 15 tes lulus. Termasuk pemesanan stok terakhir secara bersamaan, keranjang lintas toko, idempotensi, verifikasi, refund dan pencairan |
-| Android JVM dan Robolectric API 35 | 7 tes lulus termasuk navigasi tiga peran yang terhubung ke API lokal dan MySQL, serta pembatasan akses nota tersimpan |
-| Pemeriksaan di perangkat | Pembuatan PDF native dan pemeriksaan visual nota masih perlu dijalankan di HP atau emulator. Uji jarak otomatis menggunakan nilai simulasi untuk memastikan batas tarif |
+| Backend MySQL 8.0.46 | 22 tes lulus. Termasuk batas tarif, waktu tunggu habis, stok, transfer Rp69.000, serah terima tanpa foto, refund, pencairan dan migrasi |
+| Peluncur dan HTTPS | Inisialisasi baru dan pembukaan kembali berhasil di Linux dengan MySQL 8.0.46. Akun pembeli, penjual dan super admin dapat masuk dan membaca data. Berkas CMD masih perlu dicoba di Windows |
+| Android | Build debug dan APK pengujian perangkat berhasil. minSdk 26, targetSdk 35, compileSdk 37.2 |
+| Android JVM dan Robolectric API 35 | 14 dari 14 tes lulus, termasuk tampilan tiga peran melalui HTTPS pada server lokal, peta, kategori, formulir, rute gagal, bukti transfer dan serah terima tanpa foto |
+| Katalog 100 produk uji | API HTTPS lokal mengembalikan 20 produk per halaman pada 10 percobaan katalog (15–76 ms) dan 10 pencarian (6–17 ms) |
+| Emulator Android 9 (API 28) | 2 dari 2 tes instrumentasi lulus. Ketiga peran login lewat HTTPS dan membaca data sesuai haknya. Nota dibuat, disimpan, dibuka ulang, dan akses akun lain ditolak |
+| Ulang uji nota saat offline | Lulus tanpa jaringan aktif. Pembacaan melalui FileProvider memeriksa penanda PDF asli. Penilaian visual tata letak nota tetap perlu dilakukan saat demo |
 
-## Pengujian aplikasi Android
+Pengukuran NFR-01 masih perlu dilakukan di Wi-Fi tempat demo dengan 100 produk. Targetnya halaman awal katalog atau hasil pencarian tampil dalam 3 detik pada sedikitnya 9 dari 10 percobaan. Uji server lokal belum mencakup waktu tampilan di layar. Layanan peta dan OSRM memerlukan akses internet. Batas tarif dan kegagalan rute diuji dengan respons terkontrol. Periksa rute jalan asli di lokasi demo.
 
-- **Build dan pengujian lokal**. Jalankan `bash gradlew :app:assembleDebug :app:testDebugUnitTest` dari `android/` atau gunakan `.\gradlew.bat` di PowerShell. Tes lokal memeriksa deklarasi Retrofit, format WIB dan Rupiah, batas stok, identitas tujuan navigasi, alur pendaftaran serta pembatasan akses nota yang sudah tersimpan.
-- **Uji tiga peran dengan API**. Jalankan backend berisi seed awal di komputer yang sama. Gunakan skema demo baru agar alamat dan toko bawaan tersedia. Di PowerShell, jalankan perintah berikut dari `android/`. Parameter alamat di sini hanya berlaku pada Gradle untuk pengujian JVM. Uji ini otomatis dilewati ketika alamat pengujian lokal tidak dipilih.
+Untuk pengembang, `npm test` dan `npm run test:integration` dijalankan dari `backend`. Pengujian integrasi menggunakan database acak yang terpisah dan memerlukan izin membuat serta menghapus database uji pada server pengembangan. Tes Android ada di `app/src/test` dan `app/src/androidTest`. Tes peran pada perangkat hanya dijalankan dengan argumen instrumentasi `seacartDemo=true` dan server demo aktif.
 
-  ```powershell
-  .\gradlew.bat :app:testDebugUnitTest "-PSEACART_API_URL=http://127.0.0.1:3000/api/"
-  ```
-
-  `LiveTest` masuk sebagai pembeli dan membuka keranjang, alamat, serta nota. Pengujian dilanjutkan ke halaman produk dan pesanan penjual, lalu dasbor dan daftar penjual dari akun admin.
-- **PDF native**. Sambungkan emulator atau perangkat, lalu jalankan `.\gradlew.bat :app:connectedDebugAndroidTest` dari folder Android. `ReceiptDeviceTest` membuat file lewat `PdfDocument`, membaca tanda pengenal PDF melalui `FileProvider`, dan memeriksa pembatasan akses antar akun. Lanjutkan UJI-01 untuk pemeriksaan visual nota. Pengujian di perangkat perlu dijalankan terpisah dari pengujian JVM.
-
-## Checklist penerimaan SRS
-
-Jalankan `npm test` dan `npm run test:integration` dari `backend`. Pengujian integrasi membuat skema sementara dengan nama acak lalu menghapus skema itu setelah tes. Gunakan akun MySQL lokal yang boleh membuat dan menghapus skema pengujian. Pada folder `android` jalankan `.\gradlew.bat :app:testDebugUnitTest`. Siapkan koneksi internet untuk unduhan dependensi pertama.
+## Daftar uji penerimaan SRS
 
 | Uji | Langkah dan hasil yang diharapkan |
 | --- | --- |
-| UJI-01 | Ayu memasukkan Kakap Merah ke keranjang dan checkout COD di Kasihan. Penjual menerima, memeriksa kemasan, menandai dikirim, mengunggah bukti dan mencatat uang sesuai total. Ayu mengonfirmasi, mengunduh nota, lalu membuka ulang dari Akun saat jaringan mati. |
-| UJI-02 | Checkout transfer mengikuti contoh SC-450. Kirim bukti pertama dengan referensi keliru. Admin menolak beserta alasan. Unggah ulang sebelum tenggat dengan SC-450. Admin menyetujui, penjual mengantar, pembeli menyelesaikan dan admin mencatat satu pencairan. Periksa riwayat penjual. |
+| UJI-01 | Ayu memasukkan Kakap Merah ke keranjang dan checkout COD di Kasihan. Penjual menerima, memeriksa kemasan, menandai dikirim, memilih apakah akan melampirkan bukti dan mencatat uang sesuai total. Ayu mengonfirmasi, mengunduh nota, lalu membuka ulang dari Akun saat jaringan mati. |
+| UJI-02 | Checkout transfer dengan total Rp69.000. Kirim bukti pertama dengan referensi keliru. Admin menolak beserta alasan. Unggah ulang sebelum tenggat dengan SC-690. Admin menyetujui, penjual mengantar, pembeli menyelesaikan dan admin mencatat satu pencairan. Periksa riwayat penjual. |
 | UJI-03 | Masukkan satu Udang Windu terakhir ke keranjang Ayu dan Bima. Jalankan tes integrasi serentak. Harapkan satu 201 dan satu 409. Batalkan sebelum kirim dua kali dan cek stok kembali sekali. Ajukan aduan pada pesanan lunas dan pastikan penyelesaian tertahan hingga keputusan admin. |
 | UJI-04 | Tambah, cari, buka, ubah dan hapus kategori, zona, alamat, produk, serta item keranjang. Hapus rujukan keranjang sebelum produk, lalu kategori. Periksa penolakan akses akun lain dan penghapusan produk yang pernah dipesan. |
-| UJI-05 | Ubah `DEMO_ROUTE` berturut-turut menjadi 1999, 2000, 3999 dan 4000, mulai ulang API dan muat ulang checkout. Harapkan Rp0, Rp5.000, Rp5.000, Rp10.000. Ganti ke Gamping dan cek COD hilang. Gunakan `fail` untuk memeriksa tombol pesan terkunci. |
+| UJI-05 | Periksa pengujian batas tarif 1.999, 2.000, 3.999 dan 4.000 meter. Harapkan Rp0, Rp5.000, Rp5.000, Rp10.000. Ganti ke Gamping dan cek COD hilang. Periksa kegagalan rute dan tombol Coba Lagi. |
 | UJI-06 | Selesaikan pesanan berisi dua produk. Ubah harga satu produk dan habiskan stok produk lainnya. Tekan Pesan Lagi. Periksa harga baru dan alasan item kedua dilewati. |
 | UJI-07 | Periksa Perlu Tindakan pada tiap akun selama transaksi. Tinjau pesanan berpindah ke unggah bukti, verifikasi, pengiriman, serah terima, lalu konfirmasi penerimaan sesuai peran. Untuk COD lewati verifikasi transfer. |
 | UJI-08 | Jadikan Rumah sebagai alamat utama, buka checkout, pilih Kantor dan periksa estimasi baru. Hapus alamat utama, buka ulang checkout dan pastikan pemilihan alamat diminta. |
@@ -133,6 +124,7 @@ Jalankan `npm test` dan `npm run test:integration` dari `backend`. Pengujian int
 | --- | --- |
 | 22 November 2026 | Inisialisasi proyek Android Studio pada 9de1332. |
 | 29 Desember 2026 | Implementasi bertahap REST API, MySQL, tampilan tiga peran, transaksi, nota, pengujian dan panduan demo. |
+| 30 Desember 2026 | Peta interaktif, perubahan titik saat checkout, deskripsi kategori, validasi, unggah bukti, perbaikan transaksi, peluncur MySQL 8.0, HTTPS dan uji ulang. |
 
 Riwayat commit mencatat tanggal pengerjaan aktual. Untuk pembaruan berikutnya, tambahkan baris bertanggal berisi fitur, hasil uji, dan kendala minggu tersebut.
 
