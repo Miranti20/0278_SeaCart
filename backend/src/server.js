@@ -7,7 +7,7 @@ import { prepareTLS } from './tls.js';
 
 const tls = process.env.HTTPS_CERT && process.env.HTTPS_KEY
   ? {cert: readFileSync(process.env.HTTPS_CERT), key: readFileSync(process.env.HTTPS_KEY), minVersion:'TLSv1.2'}
-  : prepareTLS();
+  : await prepareTLS();
 await expireOrders();
 const timer = setInterval(() => expireOrders().catch(error => console.error('Pemeriksaan tenggat gagal',error.code)),60000);
 const port = Number(process.env.PORT || 3000);

@@ -79,11 +79,20 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
 
-// Hanya sertifikat publik dari komputer ini yang disertakan ke APK debug.
-val localCertificate = tasks.register<Exec>("localCertificate") {
-    val cert = file("src/debug/res/raw/seacart_local.pem")
-    environment("JAVA_HOME", System.getProperty("java.home"))
-    commandLine("node", rootProject.file("../backend/src/tls.js").absolutePath)
-    onlyIf { !cert.exists() }
+// API dan aplikasi dapat diunduh ke folder berbeda di komputer yang sama.
+val profileDir = providers.environmentVariable("LOCALAPPDATA")
+    .orElse(providers.systemProperty("user.home").map { "$it/.local/share" })
+val localCertificate = tasks.register("localCertificate") {
+    val source = file("${profileDir.get()}/SeaCart0278/https/seacart_local.pem")
+    val target = file("src/debug/res/raw/seacart_local.pem")
+    inputs.files(source)
+    outputs.file(target)
+    doLast {
+        if (!source.isFile) {
+            throw GradleException("Jalankan Mulai-SeaCart.cmd di proyek API, tunggu SeaCart siap, lalu tekan Run lagi.")
+        }
+        target.parentFile.mkdirs()
+        source.copyTo(target, overwrite = true)
+    }
 }
 tasks.matching { it.name == "preDebugBuild" }.configureEach { dependsOn(localCertificate) }

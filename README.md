@@ -1,9 +1,15 @@
-# SeaCart 1.2
+# SeaCart · Aplikasi Android
 
 Aplikasi Android untuk memesan kepiting dan aneka seafood langsung dari pemasok. Pembeli memesan per toko, penjual menyiapkan dan mengantar pesanan, sedangkan super admin memeriksa pembayaran dan menangani aduan. Pembayaran pada proyek kuliah ini memakai data simulasi.
 
 **Miranti · 20240140278 · Pengembangan Aplikasi Mobile 2026**  
 [Miranti20/0278_SeaCart](https://github.com/Miranti20/0278_SeaCart) · SRS SeaCart v0.3
+
+## Kode proyek
+
+- [Mobile](android/) memuat aplikasi Kotlin dan Jetpack Compose. Buka folder `android` lewat Android Studio.
+- [API](backend/) memuat layanan REST dengan Express dan MySQL 8.0. Peluncur API dan aplikasi Android dapat berada di folder terpisah pada komputer yang sama. Cukup jalankan satu server.
+- [Riwayat perubahan API](https://github.com/Miranti20/0278_SeaCart/commits/master/backend/) dan [riwayat Mobile](https://github.com/Miranti20/0278_SeaCart/commits/master/android/) mencatat pengembangan masing-masing bagian.
 
 ## Cara menjalankan di Windows
 
@@ -11,7 +17,7 @@ Gunakan Android Studio dengan JDK 21, Android SDK Platform 37.2, Build Tools 37,
 
 1. Ekstrak seluruh ZIP ke folder baru yang bisa ditulis. Tutup jendela server SeaCart versi sebelumnya agar port 3000 tersedia.
 2. Klik dua kali **Mulai-SeaCart.cmd**. Tunggu tulisan **SeaCart siap. HTTPS aktif di port 3000**. Biarkan jendela terbuka.
-3. Di Android Studio, klik **Open** dan pilih folder **android** yang berada di samping folder **backend**. Tunggu Gradle selesai, pilih modul **app** dan emulator, lalu klik **Run ▶**. Buka aplikasi **SeaCart 1.2** jika ada versi lama di emulator.
+3. Di Android Studio, klik **Open** dan pilih folder **android** dari proyek Mobile. Tunggu Gradle selesai, pilih modul **app** dan emulator, lalu klik **Run ▶**. Buka aplikasi **SeaCart 1.2** jika ada versi lama di emulator.
 
 Tidak perlu mengaktifkan XAMPP, membuka Postman, mengimpor SQL, memasang APK manual, atau memasukkan kata sandi MySQL lama. Tekan **Ctrl+C** di jendela server untuk mengakhiri demo. Untuk membuka kembali, ulangi langkah 2 dan tekan Run pada proyek yang sama.
 
@@ -84,11 +90,13 @@ Jika total berbeda, gunakan keranjang lain yang totalnya cocok dengan mutasi yan
 
 **Port sedang dipakai.** Tutup server SeaCart lama sebelum membuka versi baru. Jika aplikasi lain memakai port 3307, hentikan aplikasi itu hanya jika aman. Untuk menelusuri kendala, periksa pesan pada jendela server. Jangan membagikan isi folder `%LOCALAPPDATA%\SeaCart0278` karena terdapat konfigurasi privat, data MySQL, log inisialisasi dan kunci lokal.
 
-**HTTPS.** Server mendengarkan pada loopback laptop. Emulator Android mengakses `https://10.0.2.2:3000/api/`. Peluncur menggunakan keytool dari JDK dan menyiapkan sertifikat untuk laptop ini. Hanya sertifikat publik yang dimasukkan ke aplikasi debug. Aplikasi tidak menerima HTTP. Saat berpindah laptop, jalankan peluncur pada laptop tujuan lalu build kembali lewat Run. Jika sertifikat dua tahunnya kedaluwarsa, hentikan server, ganti nama subfolder `https` di direktori privat SeaCart, lalu ulangi langkah 2 dan 3. Pertahankan folder basis data. Versi rilis memerlukan endpoint HTTPS dengan sertifikat tepercaya tersendiri.
+**HTTPS.** Server mendengarkan pada loopback laptop. Emulator Android mengakses `https://10.0.2.2:3000/api/`. Node.js menyiapkan sertifikat khusus untuk laptop ini tanpa keytool. Jalankan Mulai-SeaCart.cmd sebelum membuka proyek Android agar dependensi dan sertifikat siap. Gradle menyalin sertifikat publik dari `%LOCALAPPDATA%\SeaCart0278\https\seacart_local.pem` saat membangun aplikasi debug. Kunci privat tetap di profil pengguna. Aplikasi tidak menerima HTTP. Saat berpindah laptop, jalankan peluncur pada laptop tujuan lalu build kembali lewat Run. Jika sertifikat dua tahunnya kedaluwarsa, hentikan server, ganti nama subfolder `https` di direktori privat SeaCart, lalu ulangi langkah 2 dan 3. Pertahankan folder basis data. Versi rilis memerlukan endpoint HTTPS dengan sertifikat tepercaya tersendiri.
 
 **Konfigurasi manual untuk pengembang.** Untuk memakai instance MySQL 8.0 sendiri, jalankan `npm ci` di `backend`, salin `.env.example` ke `.env`, lalu isi kredensial akun khusus, nama database, jalur kunci publik tepercaya di `DB_PUBLIC_KEY`, dan `JWT_SECRET` acak minimal 32 karakter. Gunakan `npm run db:init` sebelum `npm start`. Inisialisasi menambah kolom deskripsi kategori dan status pembayaran pada skema SeaCart lama. Cadangkan data lebih dulu. Isi deskripsi kategori lama melalui menu admin. Jalur manual ini terpisah dari peluncur Windows.
 
 ## Hasil pengujian 30 Desember 2026
+
+Perbaikan 1.2.1 diuji di Linux dengan keytool tidak tersedia. Peluncur berhasil membuat sertifikat, menjalankan MySQL 8.0.46, dan melayani ketiga peran lewat HTTPS saat peluncuran pertama serta kedua. Pengujian emulator di bawah dilakukan pada versi 1.2 sebelum perubahan peluncur. Skrip CMD masih perlu dicoba di Windows.
 
 | Pemeriksaan | Hasil |
 | --- | --- |
@@ -124,12 +132,12 @@ Untuk pengembang, `npm test` dan `npm run test:integration` dijalankan dari `bac
 | --- | --- |
 | 22 November 2026 | Inisialisasi proyek Android Studio pada 9de1332. |
 | 29 Desember 2026 | Implementasi bertahap REST API, MySQL, tampilan tiga peran, transaksi, nota, pengujian dan panduan demo. |
-| 30 Desember 2026 | Peta interaktif, perubahan titik saat checkout, deskripsi kategori, validasi, unggah bukti, perbaikan transaksi, peluncur MySQL 8.0, HTTPS dan uji ulang. |
+| 30 Desember 2026 | Peta interaktif, perubahan titik saat checkout, deskripsi kategori, validasi, unggah bukti, perbaikan transaksi, peluncur MySQL 8.0, HTTPS dan uji ulang. API dapat dijalankan terpisah dari folder Android. |
 
 Riwayat commit mencatat tanggal pengerjaan aktual. Untuk pembaruan berikutnya, tambahkan baris bertanggal berisi fitur, hasil uji, dan kendala minggu tersebut.
 
 <details>
-<summary>Contoh struktur pesan commit berdasarkan tahapan yang sudah dikerjakan</summary>
+<summary>Riwayat implementasi per fitur</summary>
 
 - [039aee6](https://github.com/Miranti20/0278_SeaCart/commit/039aee65a5c1874f60074d2159efe34c247451c1) Tata proyek Android dan dokumentasikan progres awal SeaCart
 - [b710f74](https://github.com/Miranti20/0278_SeaCart/commit/b710f74252468e7a943ede32fb96246ef7472982) Siapkan dependensi API, konfigurasi lokal dan versi paket terkunci

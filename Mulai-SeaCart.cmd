@@ -1,7 +1,16 @@
 @echo off
 setlocal
-title SeaCart 1.2 - MySQL 8.0 dan HTTPS
-cd /d "%~dp0backend"
+title SeaCart 1.2.1 - MySQL 8.0 dan HTTPS
+cd /d "%~dp0backend" || (
+ echo Ekstrak seluruh ZIP dulu. Folder backend tidak ditemukan.
+ pause
+ exit /b 1
+)
+if not exist "src\studio.js" (
+ echo File backend\src\studio.js tidak ada. Ekstrak seluruh ZIP ke folder baru.
+ pause
+ exit /b 1
+)
 where node.exe >nul 2>&1
 if errorlevel 1 (
  echo Pasang Node.js 22 atau 24 LTS, kemudian buka lagi file ini.
@@ -14,7 +23,8 @@ if errorlevel 1 (
  pause
  exit /b 1
 )
-if not exist "node_modules\.package-lock.json" (
+node -e "for (const pkg of Object.keys(require('./package.json').dependencies)) require(pkg)" >nul 2>&1
+if errorlevel 1 (
  echo Menyiapkan dependensi untuk pertama kali. Internet diperlukan.
  call npm.cmd ci --no-audit --no-fund
  if errorlevel 1 (
